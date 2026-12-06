@@ -17,7 +17,7 @@ public class PlayerActivity extends Activity {
             fav, download, lyricToggle, add, more;
     private ProgressBar spinner;
     private LrcView lyrics;
-    private TextView song, artist, pos, dur, repeatOne;
+    private TextView song, artist, pos, dur, repeatOne, quality;
     private SeekBar seek;
 
     private boolean lyricMode = false;
@@ -54,6 +54,7 @@ public class PlayerActivity extends Activity {
         shuffle = (ImageView) findViewById(R.id.player_shuffle);
         repeat = (ImageView) findViewById(R.id.player_repeat);
         repeatOne = (TextView) findViewById(R.id.player_repeat_one);
+        quality = (TextView) findViewById(R.id.player_quality);
         fav = (ImageView) findViewById(R.id.player_fav);
         download = (ImageView) findViewById(R.id.player_download);
         lyricToggle = (ImageView) findViewById(R.id.player_lyric_toggle);
@@ -250,6 +251,13 @@ public class PlayerActivity extends Activity {
 
         song.setText(t.name);
         artist.setText(t.subtitle());
+
+        if (PlayerCtl.quality != null && !PlayerCtl.quality.isEmpty()) {
+            quality.setText(PlayerCtl.quality);
+            quality.setVisibility(View.VISIBLE);
+        } else {
+            quality.setVisibility(View.GONE);
+        }
 
         boolean prep = PlayerCtl.preparing;
         spinner.setVisibility(prep ? View.VISIBLE : View.GONE);

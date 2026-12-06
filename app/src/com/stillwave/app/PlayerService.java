@@ -269,6 +269,7 @@ public class PlayerService extends Service {
         PlayerCtl.positionMs = 0;
         PlayerCtl.durationMs = t.duration * 1000;
         PlayerCtl.lastError = null;
+        PlayerCtl.quality = null;
         PlayerCtl.notifyChanged();
         pushState(true);
         updateNotification();
@@ -279,18 +280,23 @@ public class PlayerService extends Service {
             public void run() {
                 String src = null;
                 String err = null;
+                String quality = null;
                 try {
                     String local = Store.downloadPath(PlayerService.this, t);
+                    Api.Stream stream;
                     if (local != null && new File(local).exists()) {
-                        src = local;
+                        stream = Api.localStream(local);
                     } else {
-                        src = Api.trackUrl(PlayerService.this, t, Store.bitrate(PlayerService.this));
+                        stream = Api.trackUrl(PlayerService.this, t, Store.bitrate(PlayerService.this));
                     }
+                    src = stream.url;
+                    quality = Api.describeQuality(stream);
                 } catch (Exception e) {
                     err = e.getMessage();
                 }
                 final String fSrc = src;
                 final String fErr = err;
+                final String fQuality = quality;
                 h.post(new Runnable() {
                     @Override
                     public void run() {
@@ -298,6 +304,7 @@ public class PlayerService extends Service {
                         if (fSrc == null) {
                             handleFailure(fErr == null ? "Song unavailable" : fErr);
                         } else {
+                            PlayerCtl.quality = fQuality;
                             startSource(fSrc);
                         }
                     }

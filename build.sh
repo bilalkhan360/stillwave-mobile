@@ -9,8 +9,8 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 APP="$ROOT/app"
 BUILD="$ROOT/build"
 
-VERSION_NAME="1.0.0"
-VERSION_CODE="1"
+VERSION_NAME="1.0.1"
+VERSION_CODE="2"
 OUT="$ROOT/Stillwave-${VERSION_NAME}.apk"
 
 # ------------------------------------------------------------------ toolchain

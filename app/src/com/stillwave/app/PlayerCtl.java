@@ -34,6 +34,8 @@ public final class PlayerCtl {
     public static int positionMs = 0;
     public static int durationMs = 0;
     public static String lastError = null;
+    /** e.g. "FLAC · 24-bit · 96 kHz" for the current track, null when unknown. */
+    public static String quality = null;
 
     public static PlayerService service;
 

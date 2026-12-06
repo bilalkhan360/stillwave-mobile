@@ -393,7 +393,17 @@ public final class Api {
     }
 
     /** Resolves a playable stream URL. Falls back through lower bitrates. */
-    public static String trackUrl(Context c, Track t, int br) throws ApiException {
+    /** A resolved stream plus what we could learn about its real format. */
+    public static class Stream {
+        public String url = "";
+        public int br = 0;            // kbps reported by the API (0 when unknown)
+        public long size = 0;
+        public boolean flac = false;
+        public int bits = 0;          // 16 / 24, 0 when unknown
+        public int sampleRate = 0;    // Hz, 0 when unknown
+    }
+
+    public static Stream trackUrl(Context c, Track t, int br) throws ApiException {
         int[] order = br >= 999 ? new int[]{999, 320, 128}
                 : br >= 320 ? new int[]{320, 128} : new int[]{128};
         for (int b : order) {
@@ -402,13 +412,116 @@ public final class Api {
             try {
                 JSONObject o = new JSONObject(get(c, q, idEnc));
                 String u = o.optString("url", "");
-                if (!u.isEmpty()) return absolutize(c, u);
+                if (u.isEmpty()) continue;
+                Stream s = new Stream();
+                s.url = absolutize(c, u);
+                s.br = o.optInt("br", 0);
+                s.size = o.optLong("size", 0);
+                s.flac = s.url.toLowerCase().contains(".flac");
+                if (s.flac) {
+                    int[] info = probeFlacUrl(s.url);
+                    if (info != null) {
+                        s.sampleRate = info[0];
+                        s.bits = info[1];
+                    }
+                }
+                return s;
             } catch (ApiException ignored) {
                 // try the next bitrate
             } catch (Exception ignored) {
             }
         }
         throw new ApiException("This song isn't available for streaming.");
+    }
+
+    /** Stream descriptor for a file already on the device. */
+    public static Stream localStream(String path) {
+        Stream s = new Stream();
+        s.url = path;
+        s.flac = path.toLowerCase().endsWith(".flac");
+        if (s.flac) {
+            int[] info = probeFlacFile(path);
+            if (info != null) {
+                s.sampleRate = info[0];
+                s.bits = info[1];
+            }
+        }
+        return s;
+    }
+
+    /** "FLAC · 24-bit · 96 kHz" or "MP3 · 320 kbps". */
+    public static String describeQuality(Stream s) {
+        if (s == null) return null;
+        StringBuilder b = new StringBuilder(s.flac ? "FLAC" : "MP3");
+        if (s.bits > 0 && s.sampleRate > 0) {
+            b.append(" · ").append(s.bits).append("-bit · ").append(khz(s.sampleRate));
+        } else if (s.br > 0) {
+            b.append(" · ").append(s.br).append(" kbps");
+        }
+        return b.toString();
+    }
+
+    private static String khz(int hz) {
+        double k = hz / 1000.0;
+        if (Math.abs(k - Math.rint(k)) < 0.05) return ((int) Math.rint(k)) + " kHz";
+        return String.format(java.util.Locale.US, "%.1f kHz", k);
+    }
+
+    /**
+     * Reads the first 64 bytes of a FLAC stream (STREAMINFO lives there) to get the
+     * real sample rate and bit depth. Range requests keep this to one tiny call.
+     */
+    private static int[] probeFlacUrl(String url) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            conn.setRequestProperty("User-Agent", UA);
+            conn.setRequestProperty("Range", "bytes=0-63");
+            if (conn.getResponseCode() >= 400) return null;
+            InputStream in = conn.getInputStream();
+            byte[] buf = new byte[64];
+            int n = 0, r;
+            while (n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0) n += r;
+            in.close();
+            if (n < 42) return null;
+            return parseFlacStreamInfo(buf);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private static int[] probeFlacFile(String path) {
+        java.io.FileInputStream in = null;
+        try {
+            in = new java.io.FileInputStream(path);
+            byte[] buf = new byte[64];
+            int n = 0, r;
+            while (n < buf.length && (r = in.read(buf, n, buf.length - n)) > 0) n += r;
+            if (n < 42) return null;
+            return parseFlacStreamInfo(buf);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            try {
+                if (in != null) in.close();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    /** @return {sampleRate, bitsPerSample} or null when it isn't a FLAC header. */
+    static int[] parseFlacStreamInfo(byte[] b) {
+        if (b[0] != 'f' || b[1] != 'L' || b[2] != 'a' || b[3] != 'C') return null;
+        if ((b[4] & 0x7F) != 0) return null;   // first block must be STREAMINFO
+        int b18 = b[18] & 0xFF, b19 = b[19] & 0xFF, b20 = b[20] & 0xFF, b21 = b[21] & 0xFF;
+        int sampleRate = (b18 << 12) | (b19 << 4) | (b20 >> 4);
+        int bits = (((b20 & 0x01) << 4) | (b21 >> 4)) + 1;
+        if (sampleRate <= 0 || bits < 4 || bits > 32) return null;
+        return new int[]{sampleRate, bits};
     }
 
     public static String picUrl(Context c, Track t) throws ApiException {

@@ -29,6 +29,16 @@ public class SettingsSection {
     public void onShow() {
     }
 
+    /** Reads the real versionName so the About row never goes stale. */
+    private String version() {
+        try {
+            return act.getPackageManager()
+                    .getPackageInfo(act.getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "1.0.1";
+        }
+    }
+
     private void build() {
         container.removeAllViews();
 
@@ -90,7 +100,7 @@ public class SettingsSection {
         });
 
         header("About");
-        row(R.drawable.ic_note, "Stillwave", "Version 1.0.0", new View.OnClickListener() {
+        row(R.drawable.ic_note, "Stillwave", "Version " + version(), new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 about();
@@ -218,7 +228,7 @@ public class SettingsSection {
     }
 
     private void about() {
-        String msg = "Stillwave 1.0.0\n\n"
+        String msg = "Stillwave " + version() + "\n\n"
                 + "A native Android player for the GD Studio music catalogue. Search across "
                 + "seven music sources, stream in up to lossless quality, follow lyrics, and "
                 + "keep favourites, playlists and downloads on your device.\n\n"

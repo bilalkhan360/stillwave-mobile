@@ -85,12 +85,22 @@ public final class Menus {
                 + "\n\nAlbum: " + (t.album.isEmpty() ? "—" : t.album)
                 + "\n\nSource: " + Api.labelFor(t.source)
                 + "\n\nTrack ID: " + t.id
-                + (t.duration > 0 ? "\n\nLength: " + Util.fmtTime(t.duration) : "");
+                + (t.duration > 0 ? "\n\nLength: " + Util.fmtTime(t.duration) : "")
+                + qualityLine(t);
         new AlertDialog.Builder(a, R.style.Dialog)
                 .setTitle("Song info")
                 .setMessage(msg)
                 .setPositiveButton("Close", null)
                 .show();
+    }
+
+
+    /** Only meaningful for the track that is actually loaded. */
+    private static String qualityLine(Track t) {
+        Track cur = PlayerCtl.current();
+        if (cur == null || !cur.key().equals(t.key())) return "";
+        if (PlayerCtl.quality == null || PlayerCtl.quality.isEmpty()) return "";
+        return "\n\nQuality: " + PlayerCtl.quality;
     }
 
     public static void pickPlaylist(final Activity a, final Track t) {

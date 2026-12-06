@@ -25,11 +25,11 @@
 | **Lyrics** | Synced LRC with translations, auto-scroll, tap a line to seek. Falls back to [lrclib.net](https://lrclib.net). |
 | **Library** | Favourites, playlists (create / rename / delete), downloads and listening history — all stored on device. |
 | **Downloads** | Saves audio to the app's private music folder for offline playback, with a progress notification. |
-| **Quality** | 128 kbps, 320 kbps or lossless, wherever the source provides it. |
+| **Quality** | 128 kbps, 320 kbps or lossless, wherever the source provides it. The player shows the real format — e.g. `FLAC · 24-bit · 88.2 kHz` — read from the stream's FLAC header. |
 
 ## Install
 
-1. Download `Stillwave-1.0.0.apk` from [Releases](../../releases).
+1. Download `Stillwave-1.0.1.apk` from [Releases](../../releases).
 2. Open it on your phone and allow installing from unknown sources when prompted.
 3. On Android 13+ accept the notification permission so the lock-screen controls appear.
 
@@ -65,7 +65,7 @@ bash build.sh
 
 `build.sh` generates the launcher icons from the artwork, compiles resources, compiles
 Java 8 sources against `android.jar`, dexes with `d8`, zipaligns and signs the result
-into `Stillwave-1.0.0.apk`.
+into `Stillwave-<version>.apk`.
 
 The signing key is created on first build at `build/stillwave.jks`
 (password `stillwave`, alias `stillwave`). **Keep it** — Android only accepts updates

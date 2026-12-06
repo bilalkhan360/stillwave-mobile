@@ -43,7 +43,7 @@ public final class Downloader {
             public void run() {
                 boolean ok = false;
                 try {
-                    String url = Api.trackUrl(app, t, Store.bitrate(app));
+                    String url = Api.trackUrl(app, t, Store.bitrate(app)).url;
                     File dir = app.getExternalFilesDir("Music");
                     if (dir == null) dir = new File(app.getFilesDir(), "Music");
                     if (!dir.exists()) dir.mkdirs();
